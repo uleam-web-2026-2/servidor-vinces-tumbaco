@@ -1,0 +1,36 @@
+name: CI Hito 3
+
+on:
+  push:
+    branches: [ "despliegue", "taller13", "main" ]
+  pull_request:
+    branches: [ "despliegue", "taller13", "main" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: true
+
+      - name: Build and test main module
+        run: |
+          go build ./...
+          go test ./...
+
+      - name: Build and test pagos microservice
+        working-directory: pagos
+        run: |
+          go build ./...
+          go test -v ./...
+
+      - name: Build mcp server
+        working-directory: mcp
+        run: |
+          go build ./...

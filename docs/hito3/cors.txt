@@ -1,0 +1,5 @@
+# Evidencia CORS - Hito 3
+# Origen permitido configurado en ORIGENES_PERMITIDOS: http://localhost:5173
+# Origen no permitido (ejemplo https://origen-no-autorizado.example): no recibe Access-Control-Allow-Origin.
+# Preflight OPTIONS /intercambios con Origin: http://localhost:5173 devuelve Access-Control-Allow-Origin: http://localhost:5173
+# y Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE.

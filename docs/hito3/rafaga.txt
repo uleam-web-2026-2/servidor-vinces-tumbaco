@@ -1,0 +1,4 @@
+# Evidencia Rafaga y Limites - Hito 3
+# /login: limitado a 5 intentos por minuto por IP (responde 429 al exceder).
+# /ia/consultar: limitado a 20 solicitudes por ventana de tiempo (responde 429 al exceder).
+# /graphql: rechaza consultas con profundidad mayor a 8.
