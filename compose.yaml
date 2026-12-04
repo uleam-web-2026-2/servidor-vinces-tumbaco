@@ -1,4 +1,4 @@
-﻿name: kema-s7
+name: kema-s7
 
 services:
   db:
@@ -31,6 +31,17 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - kema-net
+
+  pagos:
+    build:
+      context: ./pagos
+      dockerfile: Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      PUERTO: "8081"
     networks:
       - kema-net
 
