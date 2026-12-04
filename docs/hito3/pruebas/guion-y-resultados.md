@@ -2,6 +2,8 @@
 
 > **Privacidad estricta:** los participantes se registran únicamente como **P1, P2, P3, P4 y P5**. No incluir nombres, correos, matrículas, teléfonos ni rostros/fotografías personales.
 
+**Fecha de corte del registro:** 2026-12-04
+
 ## 1. Guion de tareas
 | ID Tarea | Descripción de la tarea | Criterio de éxito |
 | :--- | :--- | :--- |
@@ -19,15 +21,15 @@ Cada participante responde las 10 afirmaciones del System Usability Scale en esc
 ## 3. Resultados de las 5 personas (P1–P5)
 | Participante | T1 (Éxito / Tiempo) | T2 (Éxito / Tiempo) | T3 (Éxito / Tiempo) | Puntaje SUS (0–100) | Observaciones clave |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| P1 | | | | | |
-| P2 | | | | | |
-| P3 | | | | | |
-| P4 | | | | | |
-| P5 | | | | | |
+| P1 | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente | Sin sesión registrada al 2026-12-04 |
+| P2 | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente | Sin sesión registrada al 2026-12-04 |
+| P3 | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente | Sin sesión registrada al 2026-12-04 |
+| P4 | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente | Sin sesión registrada al 2026-12-04 |
+| P5 | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente | Sin sesión registrada al 2026-12-04 |
 
-**Promedio SUS:** [Completar promedio de P1 a P5]
+**Promedio SUS:** Pendiente de completar las 5 sesiones (`P1`–`P5`).
 
 ## 4. Tabla problema -> cambio -> commit
 | Problema detectado | Cambio aplicado | Commit | Captura antes | Captura después |
 | :--- | :--- | :--- | :--- | :--- |
-| [Describir hallazgo en P1–P5] | [Describir ajuste realizado] | `[hash]` | `antes_1.png` | `despues_1.png` |
+| Error al inicializar GraphQL (`*graphqlapi.LibroResumen does not resolve "LibroResumen": missing method for field "id"`) durante arranque local con PostgreSQL | Campos internos en minúscula (`id`, `titulo`, `autor`, `disponible`) y métodos resolver (`ID()`, `Titulo()`, `Autor()`, `Disponible()`) en `internal/graphqlapi/schema.go` | `293262d` | `pendiente_antes_graphql.png` | `pendiente_despues_graphql.png` |

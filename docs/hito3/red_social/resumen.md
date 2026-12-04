@@ -2,11 +2,13 @@
 
 > **Privacidad:** no incluir nombres, correos, teléfonos, enlaces a cuentas personales ni rostros o datos de terceros en descripciones o capturas.
 
+**Fecha de corte:** 2026-12-04
+
 ## 1. Canales y publicaciones
 | Canal / Medio | Fecha | Etiqueta `origen` | Referencia / Estado | Respuesta observada |
 | :--- | :--- | :--- | :--- | :--- |
-| [Completar canal, p. ej. grupo académico / difusión] | [Completar fecha] | `cliente_hito3` | [Completar enlace público o estado] | [Completar visitas / clics / registros] |
+| Canal académico / entorno de pruebas Hito 3 | 2026-12-04 | `cliente_hito3` | En preparación / pruebas locales (`:8080`, `:8081`, `:5173`) | Sin métricas públicas publicadas al 2026-12-04 |
 
 ## 2. Evidencias
-- Guardar capturas anonimizadas en `docs/hito3/capturas/` (sin datos personales).
-- Contrastar las visitas y conversiones por `origen` con `eventos_embudo` y `docs/hito3/prediccion.md`.
+- Directorio `docs/hito3/capturas/` creado y sin capturas añadidas aún al 2026-12-04 (recordatorio: anonimizar cualquier captura antes de guardar).
+- Contrastar las visitas y conversiones por `origen` con `eventos_embudo` y `docs/hito3/prediccion.md` una vez ejecutadas las sesiones y publicaciones.
