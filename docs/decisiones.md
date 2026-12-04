@@ -1,4 +1,4 @@
-﻿# Decisiones tÃƒÆ’Ã‚Â©cnicas de Docker
+# Decisiones tÃƒÆ’Ã‚Â©cnicas de Docker
 
 ## D1. CompilaciÃƒÆ’Ã‚Â³n estÃƒÆ’Ã‚Â¡tica
 
@@ -71,9 +71,14 @@ Aunque el usuario `api_app` limita el daÃƒÆ’Ã‚Â±o en la base (por ejem
 
 ## Taller 13 - WebSockets y avisos de intercambio
 
-- **D1 - Identidad de usuario:** Se unifica la clave de suscripcion en Avisos con el identificador de usuario extraido del JWT (id o sub) y con los IDs de participantes (UsuarioOfreceID, UsuarioRecibeID) de Intercambio, evitando suposiciones no definidas entre cuentas demo y filas de base de datos.
-- **D2 - Orden de persistencia y notificacion:** CambiarEstado primero guarda el estado en el repositorio y unicamente si la persistencia tiene exito emite Aviso{ID, Estado} a los participantes validos sin duplicados.
-- **D3 - Seguridad en WebSocket:** /ws valida JWT (HS256 y JWT_SECRET de al menos 32 caracteres) antes de aceptar la conexion, restringe OriginPatterns a http://localhost:5173 y limpia la suscripcion al cerrar la conexion.
-- **D4 - Aviso al crear para rol administrador (Reto):** IntercambiosService.Crear (en internal/services/intercambios_service.go) persiste Intercambio y DetalleIntercambio en PostgreSQL y luego invoca la interfaz NotificadorCreacion sin conocer WebSocket ni el nombre del rol (dministrador). En main.go, 
-otificadorCreacionRol resuelve el rol y llama a Avisos.EnviarPorRol en internal/avisos/avisos.go excluyendo el creadorID (UsuarioSolicitanteID) y omitiendo otros roles; verificado con TestRetoAvisaALosQueAdministran en docs/taller13/prueba_reto.txt.
+### D1. Identidad de usuario y aislamiento de suscripciones
+En internal/avisos/websocket.go (extraerClaveUsuario y extraerRol) y internal/avisos/avisos.go (SuscribirConRol), cada conexion WebSocket valida el token JWT antes de aceptar el handshake y asocia el canal al identificador de usuario (id o sub) y al rol (rol). Esta misma clave coincide con UsuarioOfreceID, UsuarioRecibeID y UsuarioSolicitanteID en internal/services/intercambios_service.go, asegurando que al cambiar el estado de un intercambio solo reciban el aviso los participantes involucrados (Enviar), mientras otros usuarios conectados (incluso del mismo rol) no reciben notificaciones ajenas.
 
+### D2. Orden entre persistencia en PostgreSQL y notificacion en tiempo real
+En IntercambiosService.CambiarEstado, Actualizar y Crear (internal/services/intercambios_service.go), la operacion ejecuta primero la persistencia en el repositorio y verifica que no exista error antes de emitir un aviso. Si falla la validacion de transicion de estado (pendiente -> aceptado/cancelado, aceptado -> entregado/cancelado) o falla la escritura en PostgreSQL, no se envia ningun aviso a los clientes conectados. Ademas, se deduplican destinatarios para evitar avisos repetidos.
+
+### D3. Seguridad del canal WebSocket (/ws) y ciclo de vida de conexiones
+El endpoint GET /ws (internal/avisos/websocket.go) exige el parametro token antes de hacer websocket.Accept, valida la firma HS256 con JWT_SECRET (minimo 32 caracteres) y restringe OriginPatterns a http://localhost:5173. Si falta o es invalido el token responde 401 Unauthorized (docs/taller13/ws_sin_token.txt), y si el Origin no es http://localhost:5173 rechaza el upgrade con 403 Forbidden (docs/taller13/ws_otro_origen.txt). Al cerrarse la conexion, defer a.Quitar(usuario, canal) y defer conn.CloseNow() limpian el canal y evitan fugas.
+
+### D4. Notificacion por rol al crear intercambio (Reto conectado en main.go)
+IntercambiosService.Crear (internal/services/intercambios_service.go) persiste Intercambio y DetalleIntercambio y luego invoca la interfaz NotificadorCreacion sin acoplar el servicio a WebSocket ni al rol. En main.go, servicio.NotificadorCreacion = &notificadorCreacionRol{hub: administradorAvisos, rol: 'administrador'} conecta el flujo con Avisos.EnviarPorRol (internal/avisos/avisos.go), enviando Aviso{ID, Estado, Evento: 'intercambio_creado'} solo a conexiones con rol administrador y excluyendo creadorID y otros roles; verificado en TestRetoAvisaALosQueAdministran y registrado en docs/taller13/logs_avisos.txt.

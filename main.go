@@ -1,4 +1,4 @@
-﻿package main
+package main
 
 import (
 	"fmt"
@@ -117,6 +117,10 @@ func main() {
 
 	// CAPA 2: Service.
 	servicio := services.NuevoIntercambiosService(repositorio, administradorAvisos)
+servicio.NotificadorCreacion = &notificadorCreacionRol{
+hub: administradorAvisos,
+rol: "administrador",
+}
 
 	// CAPA 3: Handler.
 	handler := &intercambios.Handler{

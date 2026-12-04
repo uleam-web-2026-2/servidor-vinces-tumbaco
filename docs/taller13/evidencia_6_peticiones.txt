@@ -1,0 +1,10 @@
+1. GET /intercambios -> 200 [{"id_intercambio":1,"estado":"entregado","usuario_ofrece_id":1,"usuario_recibe_id":2,"fecha_solicitud":"2026-11-26T19:22:58.027015-05:00","fecha_confirmacion":null,"fecha_finalizacion":null,"observaciones":"Intercambio de libros de demostracion"},{"id_intercambio":2,"estado":"entregado","usuario_ofrece_id":3,"usuario_recibe_id":2,"fecha_solicitud":"2026-11-26T22:08:10.665132-05:00","fecha_confirmacion":null,"fecha_finalizacion":null,"observaciones":"Prueba WS Fase 3"}]
+
+2. POST /intercambios -> 201 {"id_intercambio":3,"estado":"pendiente","usuario_ofrece_id":3,"usuario_recibe_id":2,"fecha_solicitud":"2026-12-04T14:16:19.7420329-05:00","fecha_confirmacion":null,"fecha_finalizacion":null,"observaciones":"Prueba Taller 13 en vivo"}
+
+3. GET /intercambios/3 -> 200 {"id_intercambio":3,"estado":"pendiente","usuario_ofrece_id":3,"usuario_recibe_id":2,"fecha_solicitud":null,"fecha_confirmacion":null,"fecha_finalizacion":null,"observaciones":""}
+
+4. PATCH /intercambios/3 -> 200 {"id_intercambio":3,"estado":"aceptado","usuario_ofrece_id":3,"usuario_recibe_id":2,"fecha_solicitud":null,"fecha_confirmacion":"2026-12-04T14:16:19.9878713-05:00","fecha_finalizacion":null,"observaciones":""}
+
+5. GET /ws (sin token) -> HTTP 401
+6. GET /ws (Origin 9999) -> HTTP 426

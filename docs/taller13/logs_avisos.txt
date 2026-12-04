@@ -1,1 +1,20 @@
-﻿
+=== REGISTRO REAL TALLER 13 ===
+Fecha: 2026-12-04 13:24:27 -05:00
+Rama: taller13
+Conexion en main.go: servicio.NotificadorCreacion = &notificadorCreacionRol{hub: administradorAvisos, rol: "administrador"}
+
+--- Prueba del reto (TestRetoAvisaALosQueAdministran) ---
+=== RUN   TestRetoAvisaALosQueAdministran
+--- PASS: TestRetoAvisaALosQueAdministran (0.20s)
+PASS
+ok  	github.com/uleam-web-2026-2/KEMA/internal/avisos	0.273s
+
+--- Suite completa sin cache (go test -count=1 ./...) ---
+?   	github.com/uleam-web-2026-2/KEMA	[no test files]
+?   	github.com/uleam-web-2026-2/KEMA/internal/almacen/filas	[no test files]
+ok  	github.com/uleam-web-2026-2/KEMA/internal/avisos	0.549s
+?   	github.com/uleam-web-2026-2/KEMA/internal/config	[no test files]
+ok  	github.com/uleam-web-2026-2/KEMA/internal/intercambios	0.466s
+ok  	github.com/uleam-web-2026-2/KEMA/internal/libros	0.466s
+?   	github.com/uleam-web-2026-2/KEMA/internal/repository	[no test files]
+ok  	github.com/uleam-web-2026-2/KEMA/internal/services	0.349s
