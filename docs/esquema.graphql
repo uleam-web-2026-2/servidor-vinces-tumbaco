@@ -1,0 +1,25 @@
+schema {
+  query: Query
+  mutation: Mutation
+}
+
+type LibroResumen {
+  id: Int!
+  titulo: String!
+  autor: String!
+  disponible: Boolean!
+}
+
+input RegistrarLibroInput {
+  titulo: String!
+  autor: String!
+}
+
+type Query {
+  salud: String!
+  libros: [LibroResumen!]!
+}
+
+type Mutation {
+  registrarLibro(entrada: RegistrarLibroInput!): LibroResumen!
+}
