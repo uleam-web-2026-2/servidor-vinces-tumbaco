@@ -9,7 +9,14 @@
 | T2 | Enviar una consulta al asistente de IA (`/ia/consultar`) y/o probar un pago con clave de idempotencia y cupón (`/pagos`) | Recibe respuesta coherente del flujo probado o confirmación idempotente/estado esperado sin fallos bloqueantes |
 | T3 | Completar la interacción solicitada en el flujo de intercambio/cliente y responder el cuestionario SUS | Finaliza la tarea en un tiempo razonable con o sin asistencia mínima y entrega su evaluación SUS (0–100) |
 
-## 2. Resultados de las 5 personas (P1–P5)
+## 2. Cálculo del puntaje SUS (0–100)
+Cada participante responde las 10 afirmaciones del System Usability Scale en escala de **1** (Totalmente en desacuerdo) a **5** (Totalmente de acuerdo):
+- **Ítems impares (1, 3, 5, 7, 9 — positivos):** aporte = `puntaje - 1` (rango `0` a `4`).
+- **Ítems pares (2, 4, 6, 8, 10 — negativos):** aporte = `5 - puntaje` (rango `0` a `4`).
+- **Puntaje SUS del participante:** $\text{SUS} = (\text{Suma de los 10 aportes}) \times 2.5$ (rango `0` a `100`).
+- **Promedio SUS del grupo:** $\text{Promedio SUS} = \frac{\text{SUS}_{P1} + \text{SUS}_{P2} + \text{SUS}_{P3} + \text{SUS}_{P4} + \text{SUS}_{P5}}{5}$.
+
+## 3. Resultados de las 5 personas (P1–P5)
 | Participante | T1 (Éxito / Tiempo) | T2 (Éxito / Tiempo) | T3 (Éxito / Tiempo) | Puntaje SUS (0–100) | Observaciones clave |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | P1 | | | | | |
@@ -20,7 +27,7 @@
 
 **Promedio SUS:** [Completar promedio de P1 a P5]
 
-## 3. Tabla problema -> cambio -> commit
+## 4. Tabla problema -> cambio -> commit
 | Problema detectado | Cambio aplicado | Commit | Captura antes | Captura después |
 | :--- | :--- | :--- | :--- | :--- |
 | [Describir hallazgo en P1–P5] | [Describir ajuste realizado] | `[hash]` | `antes_1.png` | `despues_1.png` |
