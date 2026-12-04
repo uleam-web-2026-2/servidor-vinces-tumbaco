@@ -82,3 +82,20 @@ El endpoint GET /ws (internal/avisos/websocket.go) exige el parametro token ante
 
 ### D4. Notificacion por rol al crear intercambio (Reto conectado en main.go)
 IntercambiosService.Crear (internal/services/intercambios_service.go) persiste Intercambio y DetalleIntercambio y luego invoca la interfaz NotificadorCreacion sin acoplar el servicio a WebSocket ni al rol. En main.go, servicio.NotificadorCreacion = &notificadorCreacionRol{hub: administradorAvisos, rol: 'administrador'} conecta el flujo con Avisos.EnviarPorRol (internal/avisos/avisos.go), enviando Aviso{ID, Estado, Evento: 'intercambio_creado'} solo a conexiones con rol administrador y excluyendo creadorID y otros roles; verificado en TestRetoAvisaALosQueAdministran y registrado en docs/taller13/logs_avisos.txt.
+
+## 5.4 · Hito 3
+
+### D1. GraphQL y control de profundidad
+Se expone `/graphql` con esquema documentado en `docs/esquema.graphql` y control de profundidad máxima (`MaxDepth = 8`) en `internal/graphqlapi/schema.go` para evitar consultas anidadas excesivas.
+
+### D2. Asistente de IA, respaldo entre proveedores y control de ráfaga
+Se expone `/ia/consultar` en `internal/ia/asistente.go` con cadena de proveedores (`gemini` y `groq`), límite de 20 solicitudes por ventana de un minuto (`HTTP 429` al excederlo) y registro estructurado con `log/slog`.
+
+### D3. Microservicio de pagos idempotente
+El microservicio en `pagos/` opera en su propio contenedor/puerto (`8081`) con clave de idempotencia (`clave_idempotencia`), cálculo determinista de descuentos por cupón y registro en cola/historial (`pagos_solicitudes`).
+
+### D4. Servidor MCP por stdio
+El servidor en `mcp/main.go` implementa JSON-RPC 2.0 sobre `stdin`/`stdout` enviando logs estructurados a `os.Stderr` para no contaminar el canal de protocolo.
+
+### D5. Esquema Hito 3, embudo y mínimo privilegio
+Se define `docs/hito3/esquema.sql` con `eventos_embudo`, `pagos_solicitudes` y el rol `app_api` restringido sin privilegios administrativos.
