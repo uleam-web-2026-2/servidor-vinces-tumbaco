@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KEMA — Cliente Hito 3</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 780px; margin: 2rem auto; padding: 0 1rem; }
+    section { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+    button { padding: 0.45rem 0.9rem; cursor: pointer; }
+    pre { background: #f5f5f5; padding: 0.75rem; border-radius: 6px; overflow-x: auto; }
+    input { padding: 0.4rem; margin-right: 0.4rem; }
+  </style>
+</head>
+<body>
+  <h1>KEMA — Cliente de Pruebas Hito 3</h1>
+
+  <section>
+    <h2>1. Salud y GraphQL</h2>
+    <label>API URL: <input id="apiUrl" value="http://localhost:8080" /></label>
+    <button id="btnSalud">Probar /salud</button>
+    <button id="btnGraphQL">Consultar /graphql</button>
+    <pre id="salidaApi">Sin ejecutar aún.</pre>
+  </section>
+
+  <section>
+    <h2>2. Asistente IA</h2>
+    <input id="promptIA" placeholder="Escribe una consulta..." value="Resumen del catálogo de libros" />
+    <button id="btnIA">Consultar IA</button>
+    <pre id="salidaIA">Sin ejecutar aún.</pre>
+  </section>
+
+  <script>
+    const apiInput = document.getElementById("apiUrl");
+    const salidaApi = document.getElementById("salidaApi");
+    const salidaIA = document.getElementById("salidaIA");
+
+    document.getElementById("btnSalud").addEventListener("click", async () => {
+      try {
+        const res = await fetch(`${apiInput.value.replace(/\/$/, "")}/salud`);
+        salidaApi.textContent = JSON.stringify({ status: res.status, data: await res.json() }, null, 2);
+      } catch (err) {
+        salidaApi.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    document.getElementById("btnGraphQL").addEventListener("click", async () => {
+      try {
+        const res = await fetch(`${apiInput.value.replace(/\/$/, "")}/graphql`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: "{ salud libros { id titulo estado } }" })
+        });
+        salidaApi.textContent = JSON.stringify({ status: res.status, data: await res.json() }, null, 2);
+      } catch (err) {
+        salidaApi.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    document.getElementById("btnIA").addEventListener("click", async () => {
+      try {
+        const prompt = document.getElementById("promptIA").value;
+        const res = await fetch(`${apiInput.value.replace(/\/$/, "")}/ia/consultar`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt })
+        });
+        salidaIA.textContent = JSON.stringify({ status: res.status, data: await res.json() }, null, 2);
+      } catch (err) {
+        salidaIA.textContent = `Error: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>
