@@ -1,4 +1,4 @@
-﻿package main
+package main
 
 import (
 "fmt"
@@ -14,6 +14,8 @@ import (
 "github.com/go-chi/httprate"
 "github.com/uleam-web-2026-2/KEMA/internal/avisos"
 "github.com/uleam-web-2026-2/KEMA/internal/config"
+"github.com/uleam-web-2026-2/KEMA/internal/graphqlapi"
+"github.com/uleam-web-2026-2/KEMA/internal/ia"
 "github.com/uleam-web-2026-2/KEMA/internal/intercambios"
 "github.com/uleam-web-2026-2/KEMA/internal/repository"
 "github.com/uleam-web-2026-2/KEMA/internal/services"
@@ -132,7 +134,17 @@ handler := &intercambios.Handler{
 Servicio: servicio,
 }
 
+graphqlHandler, err := graphqlapi.NuevoHandler()
+if err != nil {
+slog.Error("error al inicializar GraphQL", "error", err)
+os.Exit(1)
+}
+
+servicioIA := ia.NuevoServicioIA()
+
 http.HandleFunc("/ws", administradorAvisos.Conectar)
+http.Handle("/graphql", graphqlHandler)
+http.Handle("/ia/consultar", servicioIA.Handler())
 
 http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 if r.URL.Path != "/" {
