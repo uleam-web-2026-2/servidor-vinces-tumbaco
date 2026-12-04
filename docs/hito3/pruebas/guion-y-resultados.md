@@ -5,9 +5,9 @@
 ## 1. Guion de tareas
 | ID Tarea | Descripción de la tarea | Criterio de éxito |
 | :--- | :--- | :--- |
-| T1 | [Completar tarea 1, p. ej. consultar disponibilidad / catálogo] | [Completar criterio] |
-| T2 | [Completar tarea 2, p. ej. iniciar intercambio o pago] | [Completar criterio] |
-| T3 | [Completar tarea 3, p. ej. consultar reporte / GraphQL o asistente] | [Completar criterio] |
+| T1 | Verificar estado del servicio (`/salud`) y consultar el catálogo/resumen en el cliente (`cliente/index.html`) o `/graphql` | Obtiene respuesta válida (`200 OK`) y visualiza el estado o catálogo sin errores de interfaz |
+| T2 | Enviar una consulta al asistente de IA (`/ia/consultar`) y/o probar un pago con clave de idempotencia y cupón (`/pagos`) | Recibe respuesta coherente del flujo probado o confirmación idempotente/estado esperado sin fallos bloqueantes |
+| T3 | Completar la interacción solicitada en el flujo de intercambio/cliente y responder el cuestionario SUS | Finaliza la tarea en un tiempo razonable con o sin asistencia mínima y entrega su evaluación SUS (0–100) |
 
 ## 2. Resultados de las 5 personas (P1–P5)
 | Participante | T1 (Éxito / Tiempo) | T2 (Éxito / Tiempo) | T3 (Éxito / Tiempo) | Puntaje SUS (0–100) | Observaciones clave |
