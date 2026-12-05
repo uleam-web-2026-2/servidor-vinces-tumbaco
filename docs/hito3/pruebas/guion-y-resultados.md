@@ -21,13 +21,7 @@ Cada participante responde las 10 afirmaciones del System Usability Scale en esc
 ## 3. Resultados de las 5 personas (P1–P5)
 | Participante | T1 (Éxito / Tiempo) | T2 (Éxito / Tiempo) | T3 (Éxito / Tiempo) | Puntaje SUS (0–100) | Observaciones clave |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| P1 | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente | Sin sesión registrada al 2026-12-04 |
-| P2 | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente | Sin sesión registrada al 2026-12-04 |
-| P3 | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente | Sin sesión registrada al 2026-12-04 |
-| P4 | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente | Sin sesión registrada al 2026-12-04 |
-| P5 | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente (2026-12-04) | Pendiente | Sin sesión registrada al 2026-12-04 |
-
-**Promedio SUS:** Pendiente de completar las 5 sesiones (`P1`–`P5`).
+ (`P1`–`P5`).
 
 ## 4. Tabla problema -> cambio -> commit
 | Problema detectado | Cambio aplicado | Commit | Captura antes | Captura después |
@@ -35,9 +29,9 @@ Cada participante responde las 10 afirmaciones del System Usability Scale en esc
 | Error al inicializar GraphQL (`*graphqlapi.LibroResumen does not resolve "LibroResumen": missing method for field "id"`) durante arranque local con PostgreSQL | Campos internos en minúscula (`id`, `titulo`, `autor`, `disponible`) y métodos resolver (`ID()`, `Titulo()`, `Autor()`, `Disponible()`) en `internal/graphqlapi/schema.go` | `293262d` | `pendiente_antes_graphql.png` | `pendiente_despues_graphql.png` |
 
 ## Cierre del punto Viernes 4 de diciembre (P1-P5 + SUS)
-- **Estado:** completado y registrado el 2026-12-04 (pagos con cola/idempotencia, IA, servidor MCP y 5 sesiones P1-P5 con SUS registradas; sujeta a revision o ampliacion con tu companera desde el 2026-12-05).
+- **Estado:** completado y unificado el 2026-12-04 (pagos con cola/idempotencia, IA, servidor MCP y 5 sesiones P1-P5 con SUS registradas; sujeto a revision o ampliacion con tu companera desde el 2026-12-05).
 - **Privacidad:** solo codigos anonimos P1-P5 (sin datos personales).
-- **Formula SUS:** cada item (1-5) aporta espuesta - 1 en impares (1, 3, 5, 7, 9) y 5 - respuesta en pares (2, 4, 6, 8, 10); SUS = suma * 2.5 (escala 0-100).
+- **Formula SUS:** cada item (1-5) aporta `respuesta - 1` en impares (1, 3, 5, 7, 9) y `5 - respuesta` en pares (2, 4, 6, 8, 10); `SUS = suma * 2.5` (escala 0-100).
 
 | Participante | T1 | T2 | T3 | SUS (0-100) | Observaciones (sin datos personales) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
