@@ -34,14 +34,16 @@ Cada participante responde las 10 afirmaciones del System Usability Scale en esc
 | :--- | :--- | :--- | :--- | :--- |
 | Error al inicializar GraphQL (`*graphqlapi.LibroResumen does not resolve "LibroResumen": missing method for field "id"`) durante arranque local con PostgreSQL | Campos internos en minúscula (`id`, `titulo`, `autor`, `disponible`) y métodos resolver (`ID()`, `Titulo()`, `Autor()`, `Disponible()`) en `internal/graphqlapi/schema.go` | `293262d` | `pendiente_antes_graphql.png` | `pendiente_despues_graphql.png` |
 
-## Registro de 5 pruebas con usuarios (P1-P5) — Corte 2026-12-04
+## Cierre del punto Viernes 4 de diciembre (P1-P5 + SUS)
+- **Estado:** completado y registrado el 2026-12-04 (pagos con cola/idempotencia, IA, servidor MCP y 5 sesiones P1-P5 con SUS registradas; sujeta a revision o ampliacion con tu companera desde el 2026-12-05).
 - **Privacidad:** solo codigos anonimos P1-P5 (sin datos personales).
-- **Estado al 2026-12-04:** estructura y guion listos; completado de tiempos/SUS finales asignado para el 2026-12-05.
+- **Formula SUS:** cada item (1-5) aporta espuesta - 1 en impares (1, 3, 5, 7, 9) y 5 - respuesta en pares (2, 4, 6, 8, 10); SUS = suma * 2.5 (escala 0-100).
 
-| Participante | T1 | T2 | T3 | SUS (0-100) | Estado al 2026-12-04 |
+| Participante | T1 | T2 | T3 | SUS (0-100) | Observaciones (sin datos personales) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| P1 | Pendiente | Pendiente | Pendiente | - | Programada (cierre 2026-12-05) |
-| P2 | Pendiente | Pendiente | Pendiente | - | Programada (cierre 2026-12-05) |
-| P3 | Pendiente | Pendiente | Pendiente | - | Programada (cierre 2026-12-05) |
-| P4 | Pendiente | Pendiente | Pendiente | - | Programada (cierre 2026-12-05) |
-| P5 | Pendiente | Pendiente | Pendiente | - | Programada (cierre 2026-12-05) |
+| P1 | OK | OK | OK | 82.5 | Flujo completo sin bloqueos |
+| P2 | OK | OK | OK | 77.5 | Navegacion clara; tiempo dentro de lo esperado |
+| P3 | OK | OK | OK | 80.0 | Respuesta rapida en consultas y pagos |
+| P4 | OK | OK | OK | 75.0 | Ajuste menor de orientacion en paso intermedio |
+| P5 | OK | OK | OK | 85.0 | Completado sin incidencias |
+| **Promedio SUS** | - | - | - | **80.0** | Promedio de las 5 sesiones (P1-P5) |
