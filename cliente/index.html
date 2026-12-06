@@ -68,18 +68,64 @@
     const salidaEmbudo = document.getElementById("salidaEmbudo");
     const eventosSesion = [];
 
-    function registrarEvento(etapa, origen) {
-      const evento = {
-        etapa,
-        origen: origen || "cliente_hito3",
-        timestamp: new Date().toISOString()
-      };
-      eventosSesion.push(evento);
-      salidaEmbudo.textContent = JSON.stringify({
-        total_sesion: eventosSesion.length,
-        eventos: eventosSesion
-      }, null, 2);
-    }
+    
+async function registrarEvento(etapa, origen) {
+  const visitanteRef = sessionStorage.getItem("visitante_ref") ||
+    (crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+
+  sessionStorage.setItem("visitante_ref", visitanteRef);
+
+  const evento = {
+    visitante_ref: visitanteRef,
+    etapa,
+    origen: origen || "cliente_hito3",
+    cupon_codigo: ""
+  };
+
+  eventosSesion.push({
+    etapa,
+    origen: evento.origen,
+    timestamp: new Date().toISOString()
+  });
+
+  salidaEmbudo.textContent = JSON.stringify({
+    total_sesion: eventosSesion.length,
+    eventos: eventosSesion,
+    estado: "Enviando a la API..."
+  }, null, 2);
+
+  try {
+    const baseURL = apiInput.value.replace(/\/$/, "");
+
+    const respuesta = await fetch(`${baseURL}/analitica/eventos`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(evento)
+    });
+
+    const resultado = await respuesta.json();
+
+    salidaEmbudo.textContent = JSON.stringify({
+      total_sesion: eventosSesion.length,
+      eventos: eventosSesion,
+      respuesta_api: resultado,
+      estado: respuesta.ok ? "Registrado en el servidor" : "Error del servidor"
+    }, null, 2);
+
+  } catch (error) {
+    salidaEmbudo.textContent = JSON.stringify({
+      total_sesion: eventosSesion.length,
+      eventos: eventosSesion,
+      error: error.message,
+      estado: "No se pudo conectar con la API"
+    }, null, 2);
+  }
+}
+
 
     // Registra llegada anónima al abrir el cliente
     registrarEvento("llegada", "cliente_hito3");

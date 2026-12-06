@@ -1,9 +1,11 @@
 # Despliegue Hito 3 (Neon PostgreSQL + Render HTTPS)
 
 ## Base de datos (Neon)
-- Instancia PostgreSQL administrada con conexion TLS (`sslmode=require`).
-- Rol de aplicacion `app_api` sin privilegios de superusuario (`pg_has_role('app_api', 'neon_superuser', 'member')` = `f`).
-- Esquema y permisos documentados en `docs/hito3/esquema.sql`.
+- Instancia PostgreSQL administrada en Neon, proyecto `kema-hito3`, base de datos `neondb`, con conexión TLS (`sslmode=require`).
+- Rol de aplicación de producción `kema_api`, sin privilegios de superusuario, creación de bases de datos ni creación de roles.
+- Verificación de permisos: 12 tablas con permisos de lectura, inserción, actualización y eliminación; 10 secuencias con permisos de uso.
+- Las migraciones se ejecutan mediante `cmd/migrate` usando `MIGRATION_DATABASE_URL`, separada de la conexión de la aplicación.
+- El usuario `api_app` se conserva para el entorno local Docker; no es el rol de producción de Neon.
 
 ## Variables de entorno requeridas en Render
 - `DATABASE_URL`: cadena de conexion de Neon con `sslmode=require` (sin exponer credenciales en el repositorio).

@@ -1,77 +1,228 @@
-﻿-- ============================================================================
--- HITO 3 - ESQUEMA BASE, EMBUDO, PAGOS Y MINIMO PRIVILEGIO (POSTGRESQL / NEON)
--- ============================================================================
+﻿# ============================================================================
+# HITO 3 - KEMA
+# CONFIGURACION Y VERIFICACION DEL ESQUEMA DE NEON POSTGRESQL
+# ============================================================================
 
--- 1. Usuario de aplicacion sin privilegios administrativos
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_api') THEN
-        CREATE ROLE app_api WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
-    END IF;
-END
-$$;
+# Proyecto Neon: kema-hito3
+# Base de datos: neondb
+# Esquema de aplicacion: public
+# Propietario de objetos existentes: neondb_owner
+# Usuario de aplicacion: kema_api
+#
+# OBJETIVO:
+# Documentar la configuracion del usuario de aplicacion con privilegios
+# minimos, separado del usuario administrativo utilizado para migraciones.
+#
+# IMPORTANTE:
+# - Las migraciones del proyecto se ejecutan mediante cmd/migrate.
+# - La aplicacion debe utilizar el usuario restringido kema_api.
+# - El usuario administrativo no debe utilizarse como usuario habitual
+#   de la API.
+# - Este archivo documenta los permisos y sus verificaciones.
+# - No contiene contraseñas ni cadenas de conexion.
+# - No se deben ejecutar nuevamente las migraciones desde este archivo.
 
--- 2. Tablas principales del dominio (referencia de esquema de aplicacion)
-CREATE TABLE IF NOT EXISTS usuarios (
-    id BIGSERIAL PRIMARY KEY,
-    nombre VARCHAR(120) NOT NULL,
-    correo VARCHAR(160) NOT NULL UNIQUE,
-    clave_hash TEXT NOT NULL,
-    rol VARCHAR(40) NOT NULL DEFAULT 'estudiante',
-    creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+# ============================================================================
+# 1. USUARIO DE APLICACION
+# ============================================================================
 
-CREATE TABLE IF NOT EXISTS libros (
-    id BIGSERIAL PRIMARY KEY,
-    titulo VARCHAR(200) NOT NULL,
-    autor_nombre VARCHAR(160) NOT NULL,
-    estado VARCHAR(40) NOT NULL DEFAULT 'disponible',
-    dueno_id BIGINT REFERENCES usuarios(id),
-    creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+# El usuario kema_api fue creado mediante SQL en Neon.
+#
+# Sus atributos esperados son:
+# LOGIN         : habilitado
+# SUPERUSER     : deshabilitado
+# CREATEDB      : deshabilitado
+# CREATEROLE    : deshabilitado
+# REPLICATION   : deshabilitado
+#
+# No se incluye una contraseña en este archivo para evitar exponer
+# credenciales. La configuracion de autenticacion se gestiona de forma
+# separada y segura.
 
-CREATE TABLE IF NOT EXISTS intercambios (
-    id BIGSERIAL PRIMARY KEY,
-    libro_id BIGINT NOT NULL REFERENCES libros(id),
-    solicitante_id BIGINT NOT NULL REFERENCES usuarios(id),
-    estado VARCHAR(40) NOT NULL DEFAULT 'solicitado',
-    creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    actualizado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+# Consulta para comprobar que el usuario existe y revisar sus atributos:
 
--- 3. Tabla de eventos del embudo (origen de trafico y 3 hitos temporales)
-CREATE TABLE IF NOT EXISTS eventos_embudo (
-    id BIGSERIAL PRIMARY KEY,
-    visitante_ref VARCHAR(120) NOT NULL,
-    origen VARCHAR(80) NOT NULL,
-    cupon_codigo VARCHAR(60),
-    fecha_llegada TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    fecha_registro TIMESTAMPTZ,
-    fecha_operacion_cupon TIMESTAMPTZ
-);
+SELECT
+    rolname,
+    rolcanlogin,
+    rolsuper,
+    rolcreatedb,
+    rolcreaterole,
+    rolreplication
+FROM pg_roles
+WHERE rolname = 'kema_api';
 
-CREATE INDEX IF NOT EXISTS idx_eventos_embudo_origen ON eventos_embudo(origen);
 
--- 4. Tabla de cola/pendientes de pagos e historial idempotente
-CREATE TABLE IF NOT EXISTS pagos_solicitudes (
-    id BIGSERIAL PRIMARY KEY,
-    clave_idempotencia VARCHAR(128) NOT NULL UNIQUE,
-    referencia_operacion VARCHAR(120) NOT NULL,
-    usuario_id BIGINT NOT NULL,
-    monto_centavos BIGINT NOT NULL CHECK (monto_centavos > 0),
-    cupon_codigo VARCHAR(60),
-    estado VARCHAR(32) NOT NULL DEFAULT 'pendiente',
-    motivo VARCHAR(160),
-    creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    procesado_en TIMESTAMPTZ
-);
+# ============================================================================
+# 2. PERMISOS DE CONEXION Y ACCESO AL ESQUEMA
+# ============================================================================
 
-CREATE INDEX IF NOT EXISTS idx_pagos_solicitudes_estado ON pagos_solicitudes(estado);
+# Permitir que kema_api se conecte a la base de datos.
 
--- 5. Permisos minimos para app_api (sin DROP ni CREATE sobre esquema public)
-REVOKE CREATE ON SCHEMA public FROM PUBLIC;
-GRANT USAGE ON SCHEMA public TO app_api;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_api;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_api;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_api;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO app_api;
+GRANT CONNECT ON DATABASE neondb TO kema_api;
+
+# Permitir el uso del esquema public.
+
+GRANT USAGE ON SCHEMA public TO kema_api;
+
+
+# ============================================================================
+# 3. PERMISOS SOBRE TABLAS EXISTENTES
+# ============================================================================
+
+# Permitir operaciones CRUD sobre las tablas existentes del esquema public.
+
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON ALL TABLES IN SCHEMA public
+TO kema_api;
+
+
+# ============================================================================
+# 4. PERMISOS SOBRE SECUENCIAS EXISTENTES
+# ============================================================================
+
+# Permitir utilizar y consultar secuencias necesarias para generar
+# identificadores de registros.
+
+GRANT USAGE, SELECT
+ON ALL SEQUENCES IN SCHEMA public
+TO kema_api;
+
+
+# ============================================================================
+# 5. PRIVILEGIOS PREDETERMINADOS PARA OBJETOS FUTUROS
+# ============================================================================
+
+# Las migraciones se ejecutan mediante el propietario neondb_owner.
+# Por ello, se configuran los privilegios predeterminados para los objetos
+# nuevos creados por ese propietario.
+
+ALTER DEFAULT PRIVILEGES
+FOR ROLE neondb_owner
+IN SCHEMA public
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO kema_api;
+
+ALTER DEFAULT PRIVILEGES
+FOR ROLE neondb_owner
+IN SCHEMA public
+GRANT USAGE, SELECT ON SEQUENCES TO kema_api;
+
+
+# ============================================================================
+# 6. VERIFICACION DE MEMBRESIA ADMINISTRATIVA
+# ============================================================================
+
+# Esta consulta debe devolver FALSE.
+# El usuario kema_api no debe pertenecer al rol neon_superuser.
+
+SELECT
+    pg_has_role(
+        'kema_api',
+        'neon_superuser',
+        'MEMBER'
+    ) AS es_miembro_neon_superuser;
+
+
+# ============================================================================
+# 7. VERIFICACION DE PERMISOS SOBRE EL ESQUEMA
+# ============================================================================
+
+SELECT
+    has_schema_privilege(
+        'kema_api',
+        'public',
+        'USAGE'
+    ) AS tiene_uso_esquema;
+
+
+# ============================================================================
+# 8. VERIFICACION DE PERMISOS CRUD SOBRE TABLAS
+# ============================================================================
+
+SELECT
+    COUNT(*) AS tablas_con_permisos_crud
+FROM information_schema.tables
+WHERE table_schema = 'public'
+  AND table_type = 'BASE TABLE'
+  AND has_table_privilege(
+      'kema_api',
+      format('%I.%I', table_schema, table_name),
+      'SELECT'
+  )
+  AND has_table_privilege(
+      'kema_api',
+      format('%I.%I', table_schema, table_name),
+      'INSERT'
+  )
+  AND has_table_privilege(
+      'kema_api',
+      format('%I.%I', table_schema, table_name),
+      'UPDATE'
+  )
+  AND has_table_privilege(
+      'kema_api',
+      format('%I.%I', table_schema, table_name),
+      'DELETE'
+  );
+
+
+# ============================================================================
+# 9. VERIFICACION DE PERMISOS SOBRE SECUENCIAS
+# ============================================================================
+
+SELECT
+    COUNT(*) AS secuencias_con_permisos
+FROM information_schema.sequences
+WHERE sequence_schema = 'public'
+  AND has_sequence_privilege(
+      'kema_api',
+      format('%I.%I', sequence_schema, sequence_name),
+      'USAGE'
+  );
+
+
+# ============================================================================
+# 10. RESULTADOS REGISTRADOS EN LA VERIFICACION DE NEON
+# ============================================================================
+
+# Base de datos: neondb
+# Usuario de aplicacion: kema_api
+#
+# Resultados registrados:
+# - Usuario sin privilegio SUPERUSER.
+# - Usuario sin privilegio CREATEDB.
+# - Usuario sin privilegio CREATEROLE.
+# - Sin membresia de neon_superuser.
+# - Permisos CRUD verificados sobre 12 tablas.
+# - Permisos USAGE verificados sobre 10 secuencias.
+# - Permiso USAGE sobre el esquema public.
+#
+# Estos resultados deben coincidir con las consultas de verificacion
+# ejecutadas en Neon.
+
+
+# ============================================================================
+# 11. SEPARACION ENTRE MIGRACIONES Y OPERACION DE LA API
+# ============================================================================
+
+# La ejecucion de migraciones se realiza mediante:
+#
+#   cmd/migrate
+#
+# La variable utilizada para la conexion de migraciones es:
+#
+#   MIGRATION_DATABASE_URL
+#
+# La aplicacion utiliza:
+#
+#   DATABASE_URL
+#
+# El usuario de migraciones y el usuario de aplicacion tienen funciones
+# diferentes. La API debe trabajar con los permisos limitados de kema_api.
+#
+# La configuracion efectiva de DATABASE_URL en Render debe verificarse
+# por separado antes de afirmar que el despliegue utiliza kema_api.
+
+
+# ============================================================================
+# FIN DEL DOCUMENTO
+# ============================================================================

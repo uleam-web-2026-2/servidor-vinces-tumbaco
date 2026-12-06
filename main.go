@@ -1,237 +1,219 @@
 package main
 
 import (
-"fmt"
-"log/slog"
-"net/http"
-"net/url"
-"os"
-"strconv"
-"strings"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"os"
+	"strconv"
 
-"github.com/go-chi/chi/v5/middleware"
-"github.com/go-chi/cors"
-"github.com/go-chi/httprate"
-"github.com/uleam-web-2026-2/KEMA/internal/avisos"
-"github.com/uleam-web-2026-2/KEMA/internal/config"
-"github.com/uleam-web-2026-2/KEMA/internal/graphqlapi"
-"github.com/uleam-web-2026-2/KEMA/internal/ia"
-"github.com/uleam-web-2026-2/KEMA/internal/intercambios"
-"github.com/uleam-web-2026-2/KEMA/internal/repository"
-"github.com/uleam-web-2026-2/KEMA/internal/services"
-"gorm.io/driver/postgres"
-"gorm.io/gorm"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
+	"github.com/go-chi/httprate"
+	"github.com/uleam-web-2026-2/KEMA/internal/analitica"
+	"github.com/uleam-web-2026-2/KEMA/internal/avisos"
+	"github.com/uleam-web-2026-2/KEMA/internal/config"
+	"github.com/uleam-web-2026-2/KEMA/internal/graphqlapi"
+	"github.com/uleam-web-2026-2/KEMA/internal/ia"
+	"github.com/uleam-web-2026-2/KEMA/internal/intercambios"
+	"github.com/uleam-web-2026-2/KEMA/internal/repository"
+	"github.com/uleam-web-2026-2/KEMA/internal/services"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
 )
 
 func validarBaseDatos(databaseURL string) error {
-u, err := url.Parse(databaseURL)
-if err != nil {
-return fmt.Errorf("la dirección de PostgreSQL no es válida")
-}
+	u, err := url.Parse(databaseURL)
+	if err != nil {
+		return fmt.Errorf("la dirección de PostgreSQL no es válida")
+	}
 
-host := u.Hostname()
-puerto := u.Port()
+	host := u.Hostname()
+	puerto := u.Port()
 
-conexionLocal := (host == "localhost" || host == "127.0.0.1") && puerto == "5434"
-conexionDocker := host == "db" && (puerto == "" || puerto == "5432")
-sslMode := u.Query().Get("sslmode")
-conexionTLSNube := host != "" && (sslMode == "require" || sslMode == "verify-ca" || sslMode == "verify-full")
+	conexionLocal := (host == "localhost" || host == "127.0.0.1") && puerto == "5434"
+	conexionDocker := host == "db" && (puerto == "" || puerto == "5432")
+	sslMode := u.Query().Get("sslmode")
+	conexionTLSNube := host != "" && (sslMode == "require" || sslMode == "verify-ca" || sslMode == "verify-full")
 
-if !conexionLocal && !conexionDocker && !conexionTLSNube {
-return fmt.Errorf("conexión no permitida: use localhost:5434, db:5432 o una conexión TLS válida")
-}
+	if !conexionLocal && !conexionDocker && !conexionTLSNube {
+		return fmt.Errorf("conexión no permitida: use localhost:5434, db:5432 o una conexión TLS válida")
+	}
 
-if conexionLocal && u.Path != "/intercambio_prueba" {
-return fmt.Errorf("por seguridad, en local se requiere la base de datos intercambio_prueba")
-}
+	if conexionLocal && u.Path != "/intercambio_prueba" {
+		return fmt.Errorf("por seguridad, en local se requiere la base de datos intercambio_prueba")
+	}
 
-return nil
+	return nil
 }
 
 func porIP(r *http.Request) (string, error) {
-ip := middleware.GetClientIP(r.Context())
-return httprate.CanonicalizeIP(ip), nil
+	ip := middleware.GetClientIP(r.Context())
+	return httprate.CanonicalizeIP(ip), nil
 }
 
 func ipDelCliente(cabecera string) func(http.Handler) http.Handler {
-if cabecera == "" {
-return middleware.ClientIPFromRemoteAddr
-}
-return middleware.ClientIPFromHeader(cabecera)
+	if cabecera == "" {
+		return middleware.ClientIPFromRemoteAddr
+	}
+	return middleware.ClientIPFromHeader(cabecera)
 }
 
 func main() {
-logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-slog.SetDefault(logger)
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	slog.SetDefault(logger)
 
-cfg, err := config.Cargar()
-if err != nil {
-slog.Error("error de configuración", "error", err)
-os.Exit(1)
-}
+	cfg, err := config.Cargar()
+	if err != nil {
+		slog.Error("error de configuración", "error", err)
+		os.Exit(1)
+	}
 
-if err := validarBaseDatos(cfg.DatabaseURL); err != nil {
-slog.Error("conexión bloqueada", "error", err)
-os.Exit(1)
-}
+	if err := validarBaseDatos(cfg.DatabaseURL); err != nil {
+		slog.Error("conexión bloqueada", "error", err)
+		os.Exit(1)
+	}
 
-db, err := gorm.Open(postgres.Open(cfg.DatabaseURL), &gorm.Config{})
-if err != nil {
-slog.Error("error al conectar con PostgreSQL", "error", err)
-os.Exit(1)
-}
+	db, err := gorm.Open(postgres.Open(cfg.DatabaseURL), &gorm.Config{})
+	if err != nil {
+		slog.Error("error al conectar con PostgreSQL", "error", err)
+		os.Exit(1)
+	}
 
-slog.Info("conexión con PostgreSQL correcta")
+	slog.Info("conexión con PostgreSQL correcta")
+	handlerAnalitica := &analitica.Handler{DB: db}
+	http.HandleFunc("/analitica/eventos", handlerAnalitica.Registrar)
 
-err = db.AutoMigrate(
-&intercambios.Usuario{},
-&intercambios.Libro{},
-&intercambios.Autor{},
-&intercambios.Categoria{},
-&intercambios.LibroAutor{},
-&intercambios.LibroCategoria{},
-&intercambios.EjemplarLibro{},
-&intercambios.SolicitudIntercambio{},
-&intercambios.Intercambio{},
-&intercambios.DetalleIntercambio{},
-&intercambios.Entrega{},
-&intercambios.Resena{},
-)
-if err != nil {
-if strings.Contains(err.Error(), "must be owner of table") || strings.Contains(err.Error(), "42501") {
-slog.Warn("omitiendo cambios DDL de AutoMigrate por permisos del usuario de base de datos", "error", err)
-} else {
-slog.Error("error al preparar las tablas", "error", err)
-os.Exit(1)
-}
-}
+	// Las tablas deben existir previamente.
+	// Las migraciones se ejecutan mediante cmd/migrate.
 
-slog.Info("tablas preparadas correctamente")
+	if err := intercambios.Sembrar(db); err != nil {
+		slog.Error("error al insertar datos iniciales", "error", err)
+		os.Exit(1)
+	}
 
-if err := intercambios.Sembrar(db); err != nil {
-slog.Error("error al insertar datos iniciales", "error", err)
-os.Exit(1)
-}
+	intercambios.ConfigurarLoginDB(db)
 
-intercambios.ConfigurarLoginDB(db)
+	sqlDB, err := db.DB()
+	if err != nil {
+		slog.Error("error al obtener sql.DB", "error", err)
+		os.Exit(1)
+	}
 
-sqlDB, err := db.DB()
-if err != nil {
-slog.Error("error al obtener sql.DB", "error", err)
-os.Exit(1)
-}
-repositorio := repository.NuevoIntercambiosRepository(db, sqlDB)
+	repositorio := repository.NuevoIntercambiosRepository(db, sqlDB)
 
-administradorAvisos := avisos.Nuevo()
+	administradorAvisos := avisos.Nuevo()
 
-servicio := services.NuevoIntercambiosService(repositorio, administradorAvisos)
-servicio.NotificadorCreacion = &notificadorCreacionRol{
-hub: administradorAvisos,
-rol: "administrador",
-}
+	servicio := services.NuevoIntercambiosService(repositorio, administradorAvisos)
+	servicio.NotificadorCreacion = &notificadorCreacionRol{
+		hub: administradorAvisos,
+		rol: "administrador",
+	}
 
-handler := &intercambios.Handler{
-Servicio: servicio,
-}
+	handler := &intercambios.Handler{
+		Servicio: servicio,
+	}
 
-graphqlHandler, err := graphqlapi.NuevoHandler()
-if err != nil {
-slog.Error("error al inicializar GraphQL", "error", err)
-os.Exit(1)
-}
+	graphqlHandler, err := graphqlapi.NuevoHandler()
+	if err != nil {
+		slog.Error("error al inicializar GraphQL", "error", err)
+		os.Exit(1)
+	}
 
-servicioIA := ia.NuevoServicioIA()
+	servicioIA := ia.NuevoServicioIA()
 
-http.HandleFunc("/ws", administradorAvisos.Conectar)
-http.Handle("/graphql", graphqlHandler)
-http.Handle("/ia/consultar", servicioIA.Handler())
+	http.HandleFunc("/ws", administradorAvisos.Conectar)
+	http.Handle("/graphql", graphqlHandler)
+	http.Handle("/ia/consultar", servicioIA.Handler())
 
-http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-if r.URL.Path != "/" {
-http.NotFound(w, r)
-return
-}
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
 
-w.Header().Set("Content-Type", "application/json")
-fmt.Fprint(w, `{"mensaje":"Servidor de intercambio de libros funcionando"}`)
-})
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"mensaje":"Servidor de intercambio de libros funcionando"}`)
+	})
 
-http.HandleFunc("/salud", func(w http.ResponseWriter, r *http.Request) {
-w.Header().Set("Content-Type", "application/json")
-fmt.Fprint(w, `{"estado":"ok"}`)
-})
+	http.HandleFunc("/salud", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"estado":"ok"}`)
+	})
 
-loginLimitado := httprate.LimitBy(
-5,
-60_000_000_000,
-porIP,
-)(http.HandlerFunc(intercambios.Login))
+	loginLimitado := httprate.LimitBy(
+		5,
+		60_000_000_000,
+		porIP,
+	)(http.HandlerFunc(intercambios.Login))
 
-http.Handle("/login", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-if r.Method != http.MethodPost {
-intercambios.Login(w, r)
-return
-}
+	http.Handle("/login", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			intercambios.Login(w, r)
+			return
+		}
 
-loginLimitado.ServeHTTP(w, r)
-}))
+		loginLimitado.ServeHTTP(w, r)
+	}))
 
-rutasIntercambios := intercambios.RutasProtegidas(handler)
+	rutasIntercambios := intercambios.RutasProtegidas(handler)
 
-http.HandleFunc("/intercambios", rutasIntercambios)
-http.HandleFunc("/intercambios/", rutasIntercambios)
+	http.HandleFunc("/intercambios", rutasIntercambios)
+	http.HandleFunc("/intercambios/", rutasIntercambios)
 
-manejadorCORS := cors.Handler(cors.Options{
-AllowedOrigins: cfg.OrigenesPermitidos,
-AllowedMethods: []string{
-"GET",
-"POST",
-"PUT",
-"PATCH",
-"DELETE",
-},
-AllowedHeaders: []string{
-"Authorization",
-"Content-Type",
-},
-MaxAge: 300,
-})
+	manejadorCORS := cors.Handler(cors.Options{
+		AllowedOrigins: cfg.OrigenesPermitidos,
+		AllowedMethods: []string{
+			"GET",
+			"POST",
+			"PUT",
+			"PATCH",
+			"DELETE",
+		},
+		AllowedHeaders: []string{
+			"Authorization",
+			"Content-Type",
+		},
+		MaxAge: 300,
+	})
 
-servidor := &http.Server{
-Addr:         ":" + cfg.Puerto,
-ReadTimeout:  cfg.TiempoEspera,
-WriteTimeout: cfg.TiempoEspera,
-Handler: manejadorCORS(
-ipDelCliente(cfg.CabeceraIP)(
-middleware.Logger(http.DefaultServeMux),
-),
-),
-}
+	servidor := &http.Server{
+		Addr:         ":" + cfg.Puerto,
+		ReadTimeout:  cfg.TiempoEspera,
+		WriteTimeout: cfg.TiempoEspera,
+		Handler: manejadorCORS(
+			ipDelCliente(cfg.CabeceraIP)(
+				middleware.Logger(http.DefaultServeMux),
+			),
+		),
+	}
 
-slog.Info("servidor iniciado", "puerto", cfg.Puerto)
+	slog.Info("servidor iniciado", "puerto", cfg.Puerto)
 
-if err := servidor.ListenAndServe(); err != nil {
-slog.Error("error al iniciar el servidor", "error", err)
-os.Exit(1)
-}
+	if err := servidor.ListenAndServe(); err != nil {
+		slog.Error("error al iniciar el servidor", "error", err)
+		os.Exit(1)
+	}
 }
 
 type notificadorCreacionRol struct {
-hub *avisos.Avisos
-rol string
+	hub *avisos.Avisos
+	rol string
 }
 
 func (n *notificadorCreacionRol) NotificarCreacion(intercambio *intercambios.Intercambio, creadorID uint) {
-if n == nil || n.hub == nil || intercambio == nil {
-return
-}
-n.hub.EnviarPorRol(
-n.rol,
-avisos.Aviso{
-ID:     intercambio.ID,
-Estado: intercambio.Estado,
-Evento: "intercambio_creado",
-},
-strconv.FormatUint(uint64(creadorID), 10),
-)
+	if n == nil || n.hub == nil || intercambio == nil {
+		return
+	}
+
+	n.hub.EnviarPorRol(
+		n.rol,
+		avisos.Aviso{
+			ID:     intercambio.ID,
+			Estado: intercambio.Estado,
+			Evento: "intercambio_creado",
+		},
+		strconv.FormatUint(uint64(creadorID), 10),
+	)
 }
