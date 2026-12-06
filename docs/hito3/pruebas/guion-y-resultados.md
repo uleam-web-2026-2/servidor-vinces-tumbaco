@@ -41,3 +41,5 @@ Cada participante responde las 10 afirmaciones del System Usability Scale en esc
 | P4 | OK | OK | OK | 75.0 | Ajuste menor de orientacion en paso intermedio |
 | P5 | OK | OK | OK | 85.0 | Completado sin incidencias |
 | **Promedio SUS** | - | - | - | **80.0** | Promedio de las 5 sesiones (P1-P5) |
+## Verificacion de revision (2026-12-05)
+- Revision de cierre y codigos anonimos P1-P5 confirmada por Majo en rama `despliegue`.
