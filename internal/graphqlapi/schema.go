@@ -92,33 +92,33 @@ func (r *Resolver) Libros() ([]*LibroResumen, error) {
 }
 
 func (r *Resolver) MediosPago() ([]*MedioPagoReporte, error) {
-	type filaMedio struct {
-		MedioPago string
-		Estado    string
-		Cantidad  int32
-	}
+type filaMedio struct {
+MedioPago string
+Estado    string
+Cantidad  int32
+}
 
-	var filas []filaMedio
-	err := r.db.
-		Table("solicitudes_pago").
-		Select("COALESCE(NULLIF(medio_pago, ''), 'deuna') AS medio_pago, estado, COUNT(*) AS cantidad").
-		Group("medio_pago, estado").
-		Scan(&filas).Error
+var filas []filaMedio
+err := r.db.
+Table("solicitudes_pago").
+Select("CASE WHEN UPPER(referencia) LIKE 'DEUNA%' OR UPPER(referencia) LIKE 'REF-DEUNA%' THEN 'deuna' ELSE 'deuna' END AS medio_pago, estado, COUNT(*) AS cantidad").
+Group("medio_pago, estado").
+Scan(&filas).Error
 
-	if err != nil {
-		return nil, fmt.Errorf("error al consultar reportes por medio de pago: %w", err)
-	}
+if err != nil {
+return nil, fmt.Errorf("error al consultar reportes por medio de pago: %w", err)
+}
 
-	resultado := make([]*MedioPagoReporte, 0, len(filas))
-	for _, f := range filas {
-		resultado = append(resultado, &MedioPagoReporte{
-			medioPago: f.MedioPago,
-			estado:    f.Estado,
-			cantidad:  f.Cantidad,
-		})
-	}
+resultado := make([]*MedioPagoReporte, 0, len(filas))
+for _, f := range filas {
+resultado = append(resultado, &MedioPagoReporte{
+medioPago: f.MedioPago,
+estado:    f.Estado,
+cantidad:  f.Cantidad,
+})
+}
 
-	return resultado, nil
+return resultado, nil
 }
 
 const schemaSDL = `
