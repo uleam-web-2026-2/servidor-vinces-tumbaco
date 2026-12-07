@@ -36,6 +36,24 @@ func (l *LibroResumen) Disponible() bool {
 	return l.disponible
 }
 
+type MedioPagoReporte struct {
+	medioPago string
+	estado    string
+	cantidad  int32
+}
+
+func (m *MedioPagoReporte) MedioPago() string {
+	return m.medioPago
+}
+
+func (m *MedioPagoReporte) Estado() string {
+	return m.estado
+}
+
+func (m *MedioPagoReporte) Cantidad() int32 {
+	return m.cantidad
+}
+
 type Resolver struct {
 	db *gorm.DB
 }
@@ -73,21 +91,58 @@ func (r *Resolver) Libros() ([]*LibroResumen, error) {
 	return resultado, nil
 }
 
+func (r *Resolver) MediosPago() ([]*MedioPagoReporte, error) {
+	type filaMedio struct {
+		MedioPago string
+		Estado    string
+		Cantidad  int32
+	}
+
+	var filas []filaMedio
+	err := r.db.
+		Table("solicitudes_pago").
+		Select("COALESCE(NULLIF(medio_pago, ''), 'deuna') AS medio_pago, estado, COUNT(*) AS cantidad").
+		Group("medio_pago, estado").
+		Scan(&filas).Error
+
+	if err != nil {
+		return nil, fmt.Errorf("error al consultar reportes por medio de pago: %w", err)
+	}
+
+	resultado := make([]*MedioPagoReporte, 0, len(filas))
+	for _, f := range filas {
+		resultado = append(resultado, &MedioPagoReporte{
+			medioPago: f.MedioPago,
+			estado:    f.Estado,
+			cantidad:  f.Cantidad,
+		})
+	}
+
+	return resultado, nil
+}
+
 const schemaSDL = `
 schema {
-	query: Query
+query: Query
 }
 
 type LibroResumen {
-	id: Int!
-	titulo: String!
-	autor: String!
-	disponible: Boolean!
+id: Int!
+titulo: String!
+autor: String!
+disponible: Boolean!
+}
+
+type MedioPagoReporte {
+medioPago: String!
+estado: String!
+cantidad: Int!
 }
 
 type Query {
-	salud: String!
-	libros: [LibroResumen!]!
+salud: String!
+libros: [LibroResumen!]!
+mediosPago: [MedioPagoReporte!]!
 }
 `
 
