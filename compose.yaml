@@ -1,3 +1,4 @@
+
 name: kema-s7
 
 services:
@@ -42,6 +43,10 @@ services:
       - "8081:8081"
     environment:
       PUERTO: "8081"
+      COLA_URL: postgres://api_app:${API_DB_PASSWORD:-api_app_pass}@db:5432/intercambio_prueba?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
     networks:
       - kema-net
 
