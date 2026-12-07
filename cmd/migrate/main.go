@@ -8,6 +8,7 @@ import (
 
 	"github.com/uleam-web-2026-2/KEMA/internal/analitica"
 	"github.com/uleam-web-2026-2/KEMA/internal/intercambios"
+	"github.com/uleam-web-2026-2/KEMA/internal/pagos"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
@@ -65,6 +66,7 @@ func main() {
 
 	err = db.AutoMigrate(
 		&analitica.EventoEmbudo{},
+
 		&intercambios.Usuario{},
 		&intercambios.Libro{},
 		&intercambios.Autor{},
@@ -77,7 +79,12 @@ func main() {
 		&intercambios.DetalleIntercambio{},
 		&intercambios.Entrega{},
 		&intercambios.Resena{},
+
+		// Modelos de pagos del Hito 3.
+		&pagos.SolicitudPago{},
+		&pagos.MensajePago{},
 	)
+
 	if err != nil {
 		log.Fatalf("error al ejecutar las migraciones: %v", err)
 	}
