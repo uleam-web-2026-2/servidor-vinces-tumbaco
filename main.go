@@ -38,7 +38,12 @@ func validarBaseDatos(databaseURL string) error {
 	conexionTLSNube := host != "" && (sslMode == "require" || sslMode == "verify-ca" || sslMode == "verify-full")
 
 	if !conexionLocal && !conexionDocker && !conexionTLSNube {
-		return fmt.Errorf("conexión no permitida: use localhost:5434, db:5432 o una conexión TLS válida")
+		return fmt.Errorf(
+			"conexión no permitida: host=%q, puerto=%q, sslmode=%q",
+			host,
+			puerto,
+			sslMode,
+		)
 	}
 
 	if conexionLocal && u.Path != "/intercambio_prueba" {
@@ -95,6 +100,9 @@ func main() {
 
 	intercambios.ConfigurarLoginDB(db)
 
+	http.HandleFunc("/mis-libros", rutasMisLibros(db))
+	http.HandleFunc("/mis-libros/", rutasMisLibros(db))
+
 	sqlDB, err := db.DB()
 	if err != nil {
 		slog.Error("error al obtener sql.DB", "error", err)
@@ -115,7 +123,7 @@ func main() {
 		Servicio: servicio,
 	}
 
-	graphqlHandler, err := graphqlapi.NuevoHandler()
+	graphqlHandler, err := graphqlapi.NuevoHandler(db)
 	if err != nil {
 		slog.Error("error al inicializar GraphQL", "error", err)
 		os.Exit(1)
@@ -156,6 +164,9 @@ func main() {
 
 		loginLimitado.ServeHTTP(w, r)
 	}))
+
+	// Registro de nuevos usuarios
+	http.HandleFunc("/registro", intercambios.RegistrarUsuario)
 
 	rutasIntercambios := intercambios.RutasProtegidas(handler)
 

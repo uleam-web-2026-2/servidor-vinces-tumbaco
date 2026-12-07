@@ -1,202 +1,204 @@
 package graphqlapi
 
 import (
-"encoding/json"
-"fmt"
-"net/http"
-"strings"
-"unicode"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
 
-graphql "github.com/graph-gophers/graphql-go"
+	graphql "github.com/graph-gophers/graphql-go"
+	"github.com/uleam-web-2026-2/KEMA/internal/intercambios"
+	"gorm.io/gorm"
 )
 
 const MaxDepth = 8
 
 type LibroResumen struct {
-id         int32
-titulo     string
-autor      string
-disponible bool
+	id         int32
+	titulo     string
+	autor      string
+	disponible bool
 }
 
 func (l *LibroResumen) ID() int32 {
-return l.id
+	return l.id
 }
 
 func (l *LibroResumen) Titulo() string {
-return l.titulo
+	return l.titulo
 }
 
 func (l *LibroResumen) Autor() string {
-return l.autor
+	return l.autor
 }
 
 func (l *LibroResumen) Disponible() bool {
-return l.disponible
+	return l.disponible
 }
 
 type Resolver struct {
-libros []LibroResumen
+	db *gorm.DB
 }
 
-func NuevoResolver() *Resolver {
-return &Resolver{
-libros: []LibroResumen{
-{id: 1, titulo: "Arquitectura de Software", autor: "M. Richards", disponible: true},
-{id: 2, titulo: "Sistemas Distribuidos en Go", autor: "K. Kelsey", disponible: true},
-},
-}
+func NuevoResolver(db *gorm.DB) *Resolver {
+	return &Resolver{db: db}
 }
 
 func (r *Resolver) Salud() string {
-return "ok"
+	return "ok"
 }
 
-func (r *Resolver) Libros() []*LibroResumen {
-out := make([]*LibroResumen, 0, len(r.libros))
-for i := range r.libros {
-item := r.libros[i]
-out = append(out, &item)
-}
-return out
-}
+func (r *Resolver) Libros() ([]*LibroResumen, error) {
+	var libros []intercambios.Libro
 
-type RegistrarLibroInput struct {
-Titulo string
-Autor  string
-}
+	err := r.db.
+		Order("id DESC").
+		Find(&libros).Error
 
-func (r *Resolver) RegistrarLibro(args struct{ Entrada RegistrarLibroInput }) *LibroResumen {
-nuevoID := int32(len(r.libros) + 1)
-item := LibroResumen{
-id:         nuevoID,
-titulo:     strings.TrimSpace(args.Entrada.Titulo),
-autor:      strings.TrimSpace(args.Entrada.Autor),
-disponible: true,
-}
-r.libros = append(r.libros, item)
-return &item
+	if err != nil {
+		return nil, fmt.Errorf("error al consultar los libros: %w", err)
+	}
+
+	resultado := make([]*LibroResumen, 0, len(libros))
+
+	for _, libro := range libros {
+		resultado = append(resultado, &LibroResumen{
+			id:         int32(libro.ID),
+			titulo:     libro.Titulo,
+			autor:      libro.Autor,
+			disponible: libro.Disponible,
+		})
+	}
+
+	return resultado, nil
 }
 
 const schemaSDL = `
 schema {
-query: Query
-mutation: Mutation
+	query: Query
 }
 
 type LibroResumen {
-id: Int!
-titulo: String!
-autor: String!
-disponible: Boolean!
-}
-
-input RegistrarLibroInput {
-titulo: String!
-autor: String!
+	id: Int!
+	titulo: String!
+	autor: String!
+	disponible: Boolean!
 }
 
 type Query {
-salud: String!
-libros: [LibroResumen!]!
-}
-
-type Mutation {
-registrarLibro(entrada: RegistrarLibroInput!): LibroResumen!
+	salud: String!
+	libros: [LibroResumen!]!
 }
 `
 
-// CalcularProfundidad mide el anidamiento mÃƒÂ¡ximo de bloques `{ ... }` en una consulta GraphQL.
 func CalcularProfundidad(query string) int {
-depth := 0
-maxDepth := 0
-inString := false
-escaped := false
+	depth := 0
+	maxDepth := 0
+	inString := false
+	escaped := false
 
-for i, ch := range query {
-if inString {
-if escaped {
-escaped = false
-continue
-}
-if ch == '\\' {
-escaped = true
-continue
-}
-if ch == '"' {
-inString = false
-}
-continue
-}
+	for _, ch := range query {
+		if inString {
+			if escaped {
+				escaped = false
+				continue
+			}
 
-if ch == '"' {
-inString = true
-continue
-}
+			if ch == '\\' {
+				escaped = true
+				continue
+			}
 
-if ch == '{' {
-depth++
-if depth > maxDepth {
-maxDepth = depth
-}
-continue
-}
+			if ch == '"' {
+				inString = false
+			}
 
-if ch == '}' {
-depth--
-if depth < 0 {
-depth = 0
-}
-}
+			continue
+		}
 
-_ = i
-_ = unicode.IsSpace(ch)
-}
+		if ch == '"' {
+			inString = true
+			continue
+		}
 
-return maxDepth
+		if ch == '{' {
+			depth++
+			if depth > maxDepth {
+				maxDepth = depth
+			}
+			continue
+		}
+
+		if ch == '}' {
+			depth--
+			if depth < 0 {
+				depth = 0
+			}
+		}
+	}
+
+	return maxDepth
 }
 
 type peticionGraphQL struct {
-Query         string                 `json:"query"`
-OperationName string                 `json:"operationName"`
-Variables     map[string]interface{} `json:"variables"`
+	Query         string                 `json:"query"`
+	OperationName string                 `json:"operationName"`
+	Variables     map[string]interface{} `json:"variables"`
 }
 
-func NuevoHandler() (http.Handler, error) {
-parsed, err := graphql.ParseSchema(schemaSDL, NuevoResolver())
-if err != nil {
-return nil, fmt.Errorf("error al parsear esquema GraphQL: %w", err)
-}
+func NuevoHandler(db *gorm.DB) (http.Handler, error) {
+	if db == nil {
+		return nil, fmt.Errorf("la conexión a la base de datos es obligatoria")
+	}
 
-return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-if r.Method != http.MethodPost {
-w.Header().Set("Content-Type", "application/json")
-w.WriteHeader(http.StatusMethodNotAllowed)
-_, _ = w.Write([]byte(`{"error":"mÃƒÂ©todo no permitido, use POST"}`))
-return
-}
+	parsed, err := graphql.ParseSchema(schemaSDL, NuevoResolver(db))
+	if err != nil {
+		return nil, fmt.Errorf("error al parsear esquema GraphQL: %w", err)
+	}
 
-var req peticionGraphQL
-if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Query) == "" {
-w.Header().Set("Content-Type", "application/json")
-w.WriteHeader(http.StatusBadRequest)
-_, _ = w.Write([]byte(`{"error":"consulta GraphQL invÃƒÂ¡lida"}`))
-return
-}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
 
-profundidad := CalcularProfundidad(req.Query)
-if profundidad > MaxDepth {
-w.Header().Set("Content-Type", "application/json")
-w.WriteHeader(http.StatusBadRequest)
-_, _ = w.Write([]byte(fmt.Sprintf(`{"error":"profundidad %d excede el lÃƒÂ­mite mÃƒÂ¡ximo de %d"}`, profundidad, MaxDepth)))
-return
-}
+		if r.Method != http.MethodPost {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			_, _ = w.Write([]byte(`{"error":"método no permitido, use POST"}`))
+			return
+		}
 
-resp := parsed.Exec(r.Context(), req.Query, req.OperationName, req.Variables)
-w.Header().Set("Content-Type", "application/json")
-if len(resp.Errors) > 0 {
-w.WriteHeader(http.StatusBadRequest)
-}
-_ = json.NewEncoder(w).Encode(resp)
-}), nil
+		var req peticionGraphQL
+
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil ||
+			strings.TrimSpace(req.Query) == "" {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"error":"consulta GraphQL inválida"}`))
+			return
+		}
+
+		profundidad := CalcularProfundidad(req.Query)
+
+		if profundidad > MaxDepth {
+			w.WriteHeader(http.StatusBadRequest)
+			_ = json.NewEncoder(w).Encode(map[string]string{
+				"error": fmt.Sprintf(
+					"profundidad %d excede el límite máximo de %d",
+					profundidad,
+					MaxDepth,
+				),
+			})
+			return
+		}
+
+		resp := parsed.Exec(
+			r.Context(),
+			req.Query,
+			req.OperationName,
+			req.Variables,
+		)
+
+		if len(resp.Errors) > 0 {
+			w.WriteHeader(http.StatusBadRequest)
+		}
+
+		_ = json.NewEncoder(w).Encode(resp)
+	}), nil
 }
