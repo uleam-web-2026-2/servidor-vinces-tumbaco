@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KEMA — Cliente Hito 3</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; }
+    section { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+    button { padding: 0.45rem 0.9rem; cursor: pointer; margin-top: 0.35rem; margin-right: 0.35rem; }
+    pre { background: #f5f5f5; padding: 0.75rem; border-radius: 6px; overflow-x: auto; }
+    input, select { padding: 0.4rem; margin: 0.25rem 0.4rem 0.25rem 0; }
+    .aviso { background: #f9fafb; border-left: 4px solid #333; font-size: 0.92rem; }
+  </style>
+</head>
+<body>
+  <h1>KEMA — Cliente de Pruebas Hito 3</h1>
+
+  <section class="aviso">
+    <strong>Aviso de privacidad:</strong> Este cliente se utiliza para pruebas funcionales y métricas agregadas del proyecto KEMA. No solicita ni almacena nombres reales, correos personales, cédulas/matrículas ni datos sensibles; las pruebas con participantes se registran únicamente de forma anónima (P1–P5).
+  </section>
+
+  <section>
+    <h2>1. Salud y GraphQL</h2>
+    <label>API URL: <input id="apiUrl" value="https://servidor-vinces-tumbaco.onrender.com" /></label>
+    <button id="btnSalud">Probar /salud</button>
+    <button id="btnGraphQL">Consultar /graphql</button>
+    <pre id="salidaApi">Sin ejecutar aún.</pre>
+  </section>
+
+  <section>
+    <h2>2. Asistente IA</h2>
+    <input id="promptIA" placeholder="Escribe una consulta..." value="Resumen del catálogo de libros" />
+    <button id="btnIA">Consultar IA</button>
+    <pre id="salidaIA">Sin ejecutar aún.</pre>
+  </section>
+
+  <section>
+    <h2>3. Microservicio de Pagos (Idempotencia y Cupón)</h2>
+    <label>Pagos URL: <input id="pagosUrl" value="http://localhost:8081" /></label>
+    <label>Clave: <input id="claveIdemp" value="pago-demo-001" /></label>
+    <label>Monto (centavos): <input id="montoCentavos" type="number" value="1000" /></label>
+    <label>Cupón: <input id="cuponPago" value="KEMA10" /></label>
+    <button id="btnPago">Enviar /pagos</button>
+    <pre id="salidaPago">Sin ejecutar aún.</pre>
+  </section>
+
+  <section>
+    <h2>4. Analítica del Embudo (Anónima)</h2>
+    <label>Origen: <input id="origenEmbudo" value="cliente_hito3" /></label>
+    <label>Etapa:
+      <select id="etapaEmbudo">
+        <option value="llegada">llegada</option>
+        <option value="registro">registro</option>
+        <option value="operacion_cupon">operacion_cupon</option>
+      </select>
+    </label>
+    <button id="btnRegistrarEmbudo">Registrar evento local/sesión</button>
+    <pre id="salidaEmbudo">Sin eventos registrados en esta sesión.</pre>
+  </section>
+
+  <script>
+    const apiInput = document.getElementById("apiUrl");
+    const pagosInput = document.getElementById("pagosUrl");
+    const salidaApi = document.getElementById("salidaApi");
+    const salidaIA = document.getElementById("salidaIA");
+    const salidaPago = document.getElementById("salidaPago");
+    const salidaEmbudo = document.getElementById("salidaEmbudo");
+    const eventosSesion = [];
+
+    
+async function registrarEvento(etapa, origen) {
+  const visitanteRef = sessionStorage.getItem("visitante_ref") ||
+    (crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+
+  sessionStorage.setItem("visitante_ref", visitanteRef);
+
+  const evento = {
+    visitante_ref: visitanteRef,
+    etapa,
+    origen: origen || "cliente_hito3",
+    cupon_codigo: ""
+  };
+
+  eventosSesion.push({
+    etapa,
+    origen: evento.origen,
+    timestamp: new Date().toISOString()
+  });
+
+  salidaEmbudo.textContent = JSON.stringify({
+    total_sesion: eventosSesion.length,
+    eventos: eventosSesion,
+    estado: "Enviando a la API..."
+  }, null, 2);
+
+  try {
+    const baseURL = apiInput.value.replace(/\/$/, "");
+
+    const respuesta = await fetch(`${baseURL}/analitica/eventos`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(evento)
+    });
+
+    const resultado = await respuesta.json();
+
+    salidaEmbudo.textContent = JSON.stringify({
+      total_sesion: eventosSesion.length,
+      eventos: eventosSesion,
+      respuesta_api: resultado,
+      estado: respuesta.ok ? "Registrado en el servidor" : "Error del servidor"
+    }, null, 2);
+
+  } catch (error) {
+    salidaEmbudo.textContent = JSON.stringify({
+      total_sesion: eventosSesion.length,
+      eventos: eventosSesion,
+      error: error.message,
+      estado: "No se pudo conectar con la API"
+    }, null, 2);
+  }
+}
+
+
+    // Registra llegada anónima al abrir el cliente
+    registrarEvento("llegada", "cliente_hito3");
+
+    document.getElementById("btnRegistrarEmbudo").addEventListener("click", () => {
+      const origen = document.getElementById("origenEmbudo").value.trim() || "cliente_hito3";
+      const etapa = document.getElementById("etapaEmbudo").value;
+      registrarEvento(etapa, origen);
+    });
+
+    document.getElementById("btnSalud").addEventListener("click", async () => {
+      try {
+        const res = await fetch(`${apiInput.value.replace(/\/$/, "")}/salud`);
+        salidaApi.textContent = JSON.stringify({ status: res.status, data: await res.json() }, null, 2);
+      } catch (err) {
+        salidaApi.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    document.getElementById("btnGraphQL").addEventListener("click", async () => {
+      try {
+        const res = await fetch(`${apiInput.value.replace(/\/$/, "")}/graphql`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: "{ salud libros { id titulo disponible } }" })
+        });
+        salidaApi.textContent = JSON.stringify({ status: res.status, data: await res.json() }, null, 2);
+      } catch (err) {
+        salidaApi.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    document.getElementById("btnIA").addEventListener("click", async () => {
+      try {
+        const prompt = document.getElementById("promptIA").value;
+        const res = await fetch(`${apiInput.value.replace(/\/$/, "")}/ia/consultar`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt })
+        });
+        salidaIA.textContent = JSON.stringify({ status: res.status, data: await res.json() }, null, 2);
+      } catch (err) {
+        salidaIA.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    document.getElementById("btnPago").addEventListener("click", async () => {
+      try {
+        const clave = document.getElementById("claveIdemp").value.trim();
+        const monto = Number(document.getElementById("montoCentavos").value);
+        const cupon = document.getElementById("cuponPago").value.trim();
+        const res = await fetch(`${pagosInput.value.replace(/\/$/, "")}/pagos`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Idempotency-Key": clave
+          },
+          body: JSON.stringify({
+            clave_idempotencia: clave,
+            monto_centavos: monto,
+            cupon_codigo: cupon
+          })
+        });
+        const texto = await res.text();
+        salidaPago.textContent = JSON.stringify({ status: res.status, body: texto }, null, 2);
+        if (res.ok) {
+          registrarEvento("operacion_cupon", document.getElementById("origenEmbudo").value.trim() || "cliente_hito3");
+        }
+      } catch (err) {
+        salidaPago.textContent = `Error: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>
